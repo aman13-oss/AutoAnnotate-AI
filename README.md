@@ -81,3 +81,9 @@ Upload a question image and teacher narration, then click Generate Annotation Vi
 
 To automate teacher-like educational annotations and reduce manual video annotation effort using AI.
 
+
+## Live Demo
+
+Try AutoAnnotate AI directly in your browser:
+
+[Launch AutoAnnotate AI](https://autoannotate-ai.streamlit.app)
