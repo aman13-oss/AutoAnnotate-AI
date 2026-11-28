@@ -1,89 +1,244 @@
-# AutoAnnotate AI
+<div align="center">
 
-An AI-powered automated educational annotation system that transforms static question images and teacher narration into synchronized annotated videos.
+# 🧠 AutoAnnotate AI
 
-## Features
+### Turn Teacher Narration into Visual Learning
 
-- Automatic speech transcription with Faster Whisper
-- Question extraction using EasyOCR
-- AI-powered annotation planning using Google Gemini
-- Dual-pass annotation review
-- Selective numerical underlining
-- Mathematical equation rendering
-- Adaptive layout and automatic column switching
-- Progressive pen animation
-- Audio-video synchronization
-- Streamlit web interface
-- Live processing progress
-- Video preview and download
+An AI-powered system that transforms static question images and teacher
+narration into synchronized annotated educational videos.
 
-## System Architecture
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)
+![Gemini](https://img.shields.io/badge/Google_Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=for-the-badge&logo=opencv&logoColor=white)
 
-Question Image + Teacher Audio
-        ↓
-Audio Transcription + OCR
-        ↓
-AI Annotation Planning
-        ↓
-Annotation Review
-        ↓
-Adaptive Layout Validation
-        ↓
-Annotation Optimization
-        ↓
-Animation Rendering
-        ↓
-Final Annotated Video
+[![Live Demo](https://img.shields.io/badge/🚀_Launch-Live_Demo-2EA44F?style=for-the-badge)](https://autoannotate-ai.streamlit.app)
 
-## Tech Stack
+**Upload → Generate → Watch → Download**
 
-- Python
-- Faster Whisper
-- EasyOCR
-- Google Gemini
-- OpenCV
-- Matplotlib
-- FFmpeg
-- Streamlit
+</div>
 
-## Installation
+---
 
-Install Python dependencies:
+## 💡 What is AutoAnnotate AI?
+
+Creating educational videos often requires teachers to manually write,
+highlight, and explain concepts on screen.
+
+AutoAnnotate AI automates this workflow by combining speech recognition,
+computer vision, and multimodal AI to generate annotations synchronized
+with the teacher's narration.
+
+> **One question image. One audio file. One annotated educational video.**
+
+## ✨ Key Features
+
+| Feature | Capability |
+|---|---|
+| 🎙️ Speech Recognition | Word-level timestamped transcription |
+| 👁️ Computer Vision | Question and coordinate extraction |
+| 🧠 AI Reasoning | Annotation planning and dual-pass review |
+| ✍️ Smart Annotations | Equations, underlines, highlights and circles |
+| 📐 Adaptive Layout | Font sizing, column switching and page overflow |
+| 🎬 Video Generation | Progressive rendering with synchronized audio |
+| 🛡️ Reliability | API fallback, retries and isolated model workers |
+| 🌐 Web Interface | Live progress, video preview and download |
+
+## 🖼️ Application Preview
+
+<table>
+<tr>
+<td align="center" width="50%">
+<b>01 — Homepage</b><br>
+<img src="assets/screenshots/01-homepage.png" width="100%">
+</td>
+<td align="center" width="50%">
+<b>02 — Upload & Preview</b><br>
+<img src="assets/screenshots/02-input-upload.png" width="100%">
+</td>
+</tr>
+<tr>
+<td align="center" width="50%">
+<b>03 — AI Processing</b><br>
+<img src="assets/screenshots/03-processing.png" width="100%">
+</td>
+<td align="center" width="50%">
+<b>04 — Generated Video</b><br>
+<img src="assets/screenshots/04-generated-video.png" width="100%">
+</td>
+</tr>
+</table>
+
+## ⚙️ How It Works
+
+```mermaid
+flowchart TD
+    A[Question Image] --> C[EasyOCR]
+    B[Teacher Narration] --> D[Faster Whisper]
+    C --> E[Gemini AI Planning]
+    D --> E
+    A --> E
+    E --> F[Dual-Pass Review]
+    F --> G[Layout Validation & Optimization]
+    G --> H[Animation Rendering]
+    H --> I[FFmpeg Audio-Video Integration]
+    B --> I
+    I --> J[Annotated Video]
+```
+
+## 📊 Performance Benchmarks
+
+<div align="center">
+
+| Environment | Video Duration | Processing Time | Output Size |
+|:---|:---:|:---:|:---:|
+| 💻 Local | 1m 39s | 63.63s | 3.08 MB |
+| 🔥 Local Stress Test | 5m | 176.22s | 9.48 MB |
+| ☁️ Streamlit Cloud | 1m 39s | 113.75s | 2.98 MB |
+
+</div>
+
+All listed runs successfully generated video outputs at the 30 FPS setting.
+
+*The five-minute stress test used repeated narration.
+Performance may vary depending on hardware, input and API availability.*
+
+## 🛠️ Built With
+
+<div align="center">
+
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
+![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?logo=ffmpeg&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
+![Whisper](https://img.shields.io/badge/Faster_Whisper-ASR-blue)
+![EasyOCR](https://img.shields.io/badge/EasyOCR-OCR-orange)
+![Gemini](https://img.shields.io/badge/Gemini-Multimodal_AI-4285F4)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-Math_Rendering-yellow)
+
+</div>
+
+## 🚀 Getting Started
+
+Try the [Live Application](https://autoannotate-ai.streamlit.app)
+without installing anything.
+
+<details>
+<summary><b>💻 Run Locally</b></summary>
+
+### Clone the repository
 
 ```bash
+git clone https://github.com/aman13-oss/AutoAnnotate-AI.git
+cd AutoAnnotate-AI
+```
+
+### Set up the environment
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Install FFmpeg separately on your system.
+### Install FFmpeg
 
-Create a `.env` file and configure:
+```bash
+# macOS
+brew install ffmpeg
+
+# Ubuntu
+sudo apt install ffmpeg
+```
+
+### Configure API key
+
+Create a `.env` file:
 
 ```env
 GEMINI_API_KEY=your_api_key
 ```
 
-## Run Application
+Get your API key from [Google AI Studio](https://aistudio.google.com/api-keys).
+
+Never commit your API key to GitHub.
+
+### Launch
 
 ```bash
 python -m streamlit run app.py
 ```
 
-Upload a question image and teacher narration, then click Generate Annotation Video.
+</details>
 
-## Current Limitations
+<details>
+<summary><b>⌨️ Command-Line Usage</b></summary>
 
-- Mathematical writing uses progressive digital rendering.
-- OCR accuracy depends on input image quality.
-- Processing time depends on hardware and audio duration.
-- Broader input testing is ongoing.
+```bash
+python main.py \
+  --image inputs/question.png \
+  --audio inputs/narration.wav \
+  --output outputs/demo \
+  --fps 30
+```
 
-## Project Objective
+Provide your own question image and narration at the specified paths.
 
-To automate teacher-like educational annotations and reduce manual video annotation effort using AI.
+</details>
 
+<details>
+<summary><b>📂 Project Structure</b></summary>
 
-## Live Demo
+```text
+AutoAnnotate-AI/
+├── assets/screenshots/
+├── src/
+│   ├── audio_processor.py
+│   ├── image_processor.py
+│   ├── annotation_planner.py
+│   ├── annotation_reviewer.py
+│   ├── plan_validator.py
+│   ├── annotation_optimizer.py
+│   ├── math_renderer.py
+│   ├── advanced_animation_engine.py
+│   ├── video_generator.py
+│   ├── gemini_retry.py
+│   ├── model_worker.py
+│   └── pipeline.py
+├── app.py
+├── main.py
+├── requirements.txt
+└── README.md
+```
 
-Try AutoAnnotate AI directly in your browser:
+</details>
 
-[Launch AutoAnnotate AI](https://autoannotate-ai.streamlit.app)
+## 🔮 What's Next?
+
+- [ ] Natural handwriting animation
+- [ ] Advanced diagram generation
+- [ ] Custom React + FastAPI architecture
+- [ ] Broader educational dataset testing
+- [ ] Scalable cloud deployment
+
+Current rendering uses progressive digital mathematical writing.
+Annotation accuracy depends on input quality and AI reasoning.
+Cloud reliability depends on available resources and API quota.
+
+---
+
+<div align="center">
+
+### Built for Smarter Education 🎓
+
+Developed by **Aman Kumar**
+
+[![GitHub](https://img.shields.io/badge/GitHub-aman13--oss-181717?style=for-the-badge&logo=github)](https://github.com/aman13-oss)
+
+*Physics Wallah Internship Screening Assignment*
+
+⭐ Star this repository if you find the project useful.
+
+</div>
