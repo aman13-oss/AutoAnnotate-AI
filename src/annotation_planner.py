@@ -346,6 +346,30 @@ SECTION 3: GRANULAR SOLUTION WRITING
     teacher has not explained.
 
 
+
+FORMULA HEADING RULES:
+
+- When the teacher explicitly introduces a named
+  formula, write its name as a separate heading
+  before writing the corresponding equation.
+
+- Examples:
+  Distance Formula:
+  Quadratic Formula:
+  Pythagoras Theorem:
+  Newton's Second Law:
+
+- Use a separate write annotation for the heading.
+- Preserve visible spaces between words.
+- Use MathText-compatible formatting.
+- Use consistent blue writing color.
+- Synchronize the heading with the narration.
+- Do not duplicate existing headings.
+- Do not invent formula names.
+- Preserve all mathematical solution steps.
+- Keep each heading before its corresponding equation.
+
+
 SECTION 4: SOLUTION LAYOUT
 
 29. Identify available writing space.

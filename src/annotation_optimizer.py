@@ -807,6 +807,133 @@ class AnnotationOptimizer:
 
         return None
 
+
+    def recover_coordinate_underlines(
+        self, optimized, ocr_results, transcript, width, height
+    ):
+
+        pattern = r"\(\s*(-?\d+)\s*,\s*(-?\d+)\s*\)"
+
+        number_words = {
+            "0": "zero", "1": "one", "2": "two",
+            "3": "three", "4": "four", "5": "five",
+            "6": "six", "7": "seven", "8": "eight",
+            "9": "nine", "10": "ten"
+        }
+
+        existing = {
+            self.underline_key(item)
+            for item in optimized
+            if item["action"] == "underline"
+        }
+
+        audio_duration = max(
+            segment["end"] for segment in transcript
+        )
+
+        def spoken_forms(value):
+            forms = [value]
+
+            if value in number_words:
+                forms.append(number_words[value])
+
+            if value.startswith("-"):
+                positive = value[1:]
+                forms.append(
+                    "minus " + number_words.get(
+                        positive, positive
+                    )
+                )
+
+            return forms
+
+        for index, region in enumerate(ocr_results):
+
+            text = region["text"]
+
+            if re.match(r"^\s*\([A-Da-d]\)", text):
+                continue
+
+            for match in re.finditer(pattern, text):
+
+                target = match.group(0)
+
+                item = {
+                    "action": "underline",
+                    "target_text": target,
+                    "target_type": "coordinate",
+                    "target_scope": "partial",
+                    "target_ocr_ids": [index],
+                    "color": "blue"
+                }
+
+                key = self.underline_key(item)
+
+                if key in existing:
+                    continue
+
+                timestamps = []
+
+                for first in spoken_forms(match.group(1)):
+                    for second in spoken_forms(match.group(2)):
+                        for separator in [" ", " comma ", " and "]:
+
+                            phrase = first + separator + second
+
+                            timestamp = self.find_word_time(
+                                transcript,
+                                phrase,
+                                0,
+                                audio_duration
+                            )
+
+                            if timestamp is not None:
+                                timestamps.append(timestamp)
+
+                if not timestamps:
+                    print(
+                        "Coordinate reference not found:",
+                        target
+                    )
+                    continue
+
+                item = self.correct_underline(
+                    item, ocr_results
+                )
+
+                if item is None:
+                    continue
+
+                item = self.make_underline_safe(
+                    item, ocr_results, width, height
+                )
+
+                if item is None:
+                    continue
+
+                start = min(timestamps)
+
+                end = min(
+                    audio_duration,
+                    start + self.optimize_duration(item)
+                )
+
+                if end <= start:
+                    continue
+
+                item["start_time"] = round(start, 3)
+                item["end_time"] = round(end, 3)
+
+                optimized.append(item)
+                existing.add(key)
+
+                print(
+                    f"Recovered coordinate underline: "
+                    f"{target} at {start:.2f}s"
+                )
+
+        return optimized
+
     def optimize_plan(
         self,
         plan,
@@ -931,6 +1058,14 @@ class AnnotationOptimizer:
                 )
 
                 optimized.append(item)
+
+        optimized = self.recover_coordinate_underlines(
+            optimized,
+            ocr_results,
+            transcript,
+            width,
+            height
+        )
 
         optimized.sort(
             key=lambda item: item["start_time"]

@@ -30,6 +30,18 @@ if "session_completed" not in st.session_state:
 if "upload_version" not in st.session_state:
     st.session_state["upload_version"] = 0
 
+if "is_generating" not in st.session_state:
+    st.session_state["is_generating"] = False
+
+if "generation_requested" not in st.session_state:
+    st.session_state["generation_requested"] = False
+
+
+def request_generation():
+    if not st.session_state["is_generating"]:
+        st.session_state["is_generating"] = True
+        st.session_state["generation_requested"] = True
+
 
 def finish_session():
     previous_video = st.session_state.pop("final_video", None)
@@ -71,7 +83,8 @@ st.sidebar.title("Settings")
 fps = st.sidebar.selectbox(
     "Video Frame Rate",
     [24, 30, 60],
-    index=1
+    index=1,
+    disabled=st.session_state["is_generating"]
 )
 
 st.sidebar.markdown("### Powered By")
@@ -118,6 +131,7 @@ with left:
     question = st.file_uploader(
         "Choose a question image",
         type=["png", "jpg", "jpeg"],
+        disabled=st.session_state["is_generating"],
         key=f"question_{st.session_state['upload_version']}"
     )
 
@@ -141,6 +155,7 @@ with right:
             "aif", "amr", "webm", "m4b",
             "ac3", "mka", "au", "mp2"
         ],
+        disabled=st.session_state["is_generating"],
         key=f"narration_{st.session_state['upload_version']}"
     )
 
@@ -149,199 +164,225 @@ with right:
 
 st.divider()
 
-generate = st.button(
-    "🚀 Generate Annotation Video",
+st.button(
+    "⏳ Generating Video... Please Wait"
+    if st.session_state["is_generating"]
+    else "🚀 Generate Annotation Video",
     type="primary",
     width="stretch",
-    disabled=not (question and narration)
+    key="generate_video_button",
+    disabled=(
+        st.session_state["is_generating"]
+        or not (question and narration)
+    ),
+    on_click=request_generation
 )
 
-if generate:
-
-    run_id = uuid.uuid4().hex[:10]
-
-    input_dir = Path("inputs/web") / run_id
-    output_dir = Path("outputs/web") / run_id
-
-    input_dir.mkdir(parents=True, exist_ok=True)
-    output_dir.mkdir(parents=True, exist_ok=True)
-
-    image_path = input_dir / "question.png"
-
-    audio_path = input_dir / (
-        "narration" + Path(narration.name).suffix
+if st.session_state["is_generating"]:
+    st.info(
+        "Generation in progress. "
+        "Please wait and do not refresh the page."
     )
 
-    start_time = time.time()
+if st.session_state.pop("generation_requested", False):
 
-    previous_video = st.session_state.pop("final_video", None)
+    try:
+        run_id = uuid.uuid4().hex[:10]
 
-    if previous_video:
-        previous_path = Path(previous_video)
-        if previous_path.parent.parent.resolve() == Path("outputs/web").resolve():
-            shutil.rmtree(
-                previous_path.parent,
-                ignore_errors=True
-            )
+        input_dir = Path("inputs/web") / run_id
+        output_dir = Path("outputs/web") / run_id
 
-    gc.collect()
+        input_dir.mkdir(parents=True, exist_ok=True)
+        output_dir.mkdir(parents=True, exist_ok=True)
 
-    with st.status(
-        "Generating annotated video...",
-        expanded=True
-    ) as status:
+        image_path = input_dir / "question.png"
 
-        try:
+        audio_path = input_dir / (
+            "narration" + Path(narration.name).suffix
+        )
 
-            st.write("Preparing uploaded files...")
+        start_time = time.time()
 
-            image = Image.open(question).convert("RGB")
+        previous_video = st.session_state.pop("final_video", None)
 
-            width, height = image.size
-
-            image = image.crop((
-                0, 0,
-                width - width % 2,
-                height - height % 2
-            ))
-
-            image.save(image_path)
-
-            audio_path.write_bytes(
-                narration.getvalue()
-            )
-
-            st.write("Running AI annotation pipeline...")
-
-            stages = [
-                "Audio Preparation",
-                "Audio Transcription",
-                "Question Extraction",
-                "AI Annotation Planning",
-                "Annotation Review",
-                "Adaptive Layout Validation",
-                "Annotation Optimization",
-                "Animation Rendering",
-                "Final Video Generation"
-            ]
-
-            progress_bar = st.progress(
-                0,
-                text="Initializing pipeline..."
-            )
-
-            stage_display = st.empty()
-
-            def update_progress(number, title):
-
-                completed = min(number - 1, 9)
-                percentage = int(completed / 9 * 100)
-
-                if number == 10:
-                    message = "All stages completed!"
-                else:
-                    message = (
-                        f"Stage {number}/9: {title}"
-                    )
-
-                progress_bar.progress(
-                    percentage,
-                    text=f"{percentage}% | {message}"
+        if previous_video:
+            previous_path = Path(previous_video)
+            if previous_path.parent.parent.resolve() == Path("outputs/web").resolve():
+                shutil.rmtree(
+                    previous_path.parent,
+                    ignore_errors=True
                 )
 
-                rows = []
+        gc.collect()
 
-                for index, stage in enumerate(stages, 1):
-
-                    if index < number:
-                        state = "Completed"
-                        symbol = "✅"
-
-                    elif index == number:
-                        state = "Processing..."
-                        symbol = "🔄"
-
-                    else:
-                        state = "Waiting"
-                        symbol = "⏳"
-
-                    rows.append(
-                        f"{symbol} **{stage}** — {state}"
-                    )
-
-                stage_display.markdown(
-                    "\n\n".join(rows)
-                )
-
-            pipeline = AutoAnnotationPipeline(
-                output_dir=str(output_dir),
-                fps=fps,
-                progress_callback=update_progress
-            )
-
-            if not generation_lock.acquire(blocking=False):
-                raise RuntimeError(
-                    "Server is processing another video. "
-                    "Please try again shortly."
-                )
+        with st.status(
+            "Generating annotated video...",
+            expanded=True
+        ) as status:
 
             try:
-                pipeline.run(
-                    image_path=str(image_path),
-                    audio_path=str(audio_path)
+
+                st.write("Preparing uploaded files...")
+
+                image = Image.open(question).convert("RGB")
+
+                width, height = image.size
+
+                image = image.crop((
+                    0, 0,
+                    width - width % 2,
+                    height - height % 2
+                ))
+
+                image.save(image_path)
+
+                audio_path.write_bytes(
+                    narration.getvalue()
                 )
+
+                st.write("Running AI annotation pipeline...")
+
+                stages = [
+                    "Audio Preparation",
+                    "Audio Transcription",
+                    "Question Extraction",
+                    "AI Annotation Planning",
+                    "Annotation Review",
+                    "Adaptive Layout Validation",
+                    "Annotation Optimization",
+                    "Animation Rendering",
+                    "Final Video Generation"
+                ]
+
+                progress_bar = st.progress(
+                    0,
+                    text="Initializing pipeline..."
+                )
+
+                stage_display = st.empty()
+
+                def update_progress(number, title):
+
+                    completed = min(number - 1, 9)
+                    percentage = int(completed / 9 * 100)
+
+                    if number == 10:
+                        message = "All stages completed!"
+                    else:
+                        message = (
+                            f"Stage {number}/9: {title}"
+                        )
+
+                    progress_bar.progress(
+                        percentage,
+                        text=f"{percentage}% | {message}"
+                    )
+
+                    rows = []
+
+                    for index, stage in enumerate(stages, 1):
+
+                        if index < number:
+                            state = "Completed"
+                            symbol = "✅"
+
+                        elif index == number:
+                            state = "Processing..."
+                            symbol = "🔄"
+
+                        else:
+                            state = "Waiting"
+                            symbol = "⏳"
+
+                        rows.append(
+                            f"{symbol} **{stage}** — {state}"
+                        )
+
+                    stage_display.markdown(
+                        "\n\n".join(rows)
+                    )
+
+                pipeline = AutoAnnotationPipeline(
+                    output_dir=str(output_dir),
+                    fps=fps,
+                    progress_callback=update_progress
+                )
+
+                if not generation_lock.acquire(blocking=False):
+                    raise RuntimeError(
+                        "Server is processing another video. "
+                        "Please try again shortly."
+                    )
+
+                try:
+                    pipeline.run(
+                        image_path=str(image_path),
+                        audio_path=str(audio_path)
+                    )
+                finally:
+                    generation_lock.release()
+
+                final_video = output_dir / "final_video.mp4"
+
+                if not final_video.exists():
+                    raise FileNotFoundError(
+                        "Final video was not generated."
+                    )
+
+                st.session_state["final_video"] = str(
+                    final_video
+                )
+
+                st.session_state["processing_time"] = (
+                    time.time() - start_time
+                )
+
+                status.update(
+                    label="Video generated successfully!",
+                    state="complete",
+                    expanded=False
+                )
+
+            except Exception as error:
+
+                status.update(
+                    label="Video generation failed",
+                    state="error"
+                )
+
+                st.session_state["generation_error"] = str(error)
+
             finally:
-                generation_lock.release()
 
-            final_video = output_dir / "final_video.mp4"
+                shutil.rmtree(input_dir, ignore_errors=True)
 
-            if not final_video.exists():
-                raise FileNotFoundError(
-                    "Final video was not generated."
-                )
+                if st.session_state.get("final_video") == str(
+                    output_dir / "final_video.mp4"
+                ):
+                    for item in output_dir.iterdir():
+                        if item.name != "final_video.mp4":
+                            if item.is_file():
+                                item.unlink(missing_ok=True)
+                            elif item.is_dir():
+                                shutil.rmtree(item, ignore_errors=True)
+                else:
+                    shutil.rmtree(output_dir, ignore_errors=True)
 
-            st.session_state["final_video"] = str(
-                final_video
-            )
+                gc.collect()
 
-            st.session_state["processing_time"] = (
-                time.time() - start_time
-            )
+                print("Temporary files cleaned.", flush=True)
 
-            status.update(
-                label="Video generated successfully!",
-                state="complete",
-                expanded=False
-            )
+    except Exception as error:
+        st.session_state["generation_error"] = str(error)
 
-        except Exception as error:
+    finally:
+        st.session_state["is_generating"] = False
 
-            status.update(
-                label="Video generation failed",
-                state="error"
-            )
+    st.rerun()
 
-            st.error(str(error))
 
-        finally:
-
-            shutil.rmtree(input_dir, ignore_errors=True)
-
-            if st.session_state.get("final_video") == str(
-                output_dir / "final_video.mp4"
-            ):
-                for item in output_dir.iterdir():
-                    if item.name != "final_video.mp4":
-                        if item.is_file():
-                            item.unlink(missing_ok=True)
-                        elif item.is_dir():
-                            shutil.rmtree(item, ignore_errors=True)
-            else:
-                shutil.rmtree(output_dir, ignore_errors=True)
-
-            gc.collect()
-
-            print("Temporary files cleaned.", flush=True)
+if "generation_error" in st.session_state:
+    st.error(st.session_state.pop("generation_error"))
 
 
 if "final_video" in st.session_state:
