@@ -13,6 +13,7 @@ import json
 import subprocess
 import signal
 from collections import deque
+from src.background_job import BackgroundJob
 
 
 
@@ -21,7 +22,8 @@ def run_pipeline_worker(
     audio_path,
     output_dir,
     fps,
-    progress_callback
+    progress_callback,
+    job
 ):
 
     command = [
@@ -61,6 +63,8 @@ def run_pipeline_worker(
         bufsize=1,
         start_new_session=True
     ) as process:
+
+        job.attach_process(process)
 
         try:
 
@@ -142,6 +146,22 @@ if "is_generating" not in st.session_state:
 
 if "generation_requested" not in st.session_state:
     st.session_state["generation_requested"] = False
+
+
+if "background_job" not in st.session_state:
+    st.session_state["background_job"] = None
+
+if "generation_cancelled" not in st.session_state:
+    st.session_state["generation_cancelled"] = False
+
+
+def restart_generation():
+    st.session_state["background_job"] = None
+    st.session_state["generation_cancelled"] = False
+    st.session_state["generation_requested"] = False
+    st.session_state["is_generating"] = False
+    st.session_state["upload_version"] += 1
+    gc.collect()
 
 
 def request_generation():
@@ -229,6 +249,30 @@ if st.session_state["session_completed"]:
     st.stop()
 
 
+if st.session_state["generation_cancelled"]:
+
+    st.warning("Video generation cancelled.")
+
+    st.info(
+        "Processing has been stopped. "
+        "Restart to upload new files."
+    )
+
+    st.button(
+        "🔄 Restart",
+        type="primary",
+        width="stretch",
+        on_click=restart_generation
+    )
+
+    st.divider()
+    st.caption(
+        "AutoAnnotate AI | Automated Educational Annotation System"
+    )
+
+    st.stop()
+
+
 left, right = st.columns(2)
 
 with left:
@@ -293,7 +337,20 @@ if st.session_state["is_generating"]:
 
 if st.session_state.pop("generation_requested", False):
 
+    input_dir = None
+    output_dir = None
+    lock_acquired = False
+
     try:
+
+        if not generation_lock.acquire(blocking=False):
+            raise RuntimeError(
+                "Server is processing another video. "
+                "Please try again shortly."
+            )
+
+        lock_acquired = True
+
         run_id = uuid.uuid4().hex[:10]
 
         input_dir = Path("inputs/web") / run_id
@@ -308,13 +365,34 @@ if st.session_state.pop("generation_requested", False):
             "narration" + Path(narration.name).suffix
         )
 
-        start_time = time.time()
+        with Image.open(question) as uploaded_image:
 
-        previous_video = st.session_state.pop("final_video", None)
+            image = uploaded_image.convert("RGB")
+            width, height = image.size
+
+            image = image.crop((
+                0, 0,
+                width - width % 2,
+                height - height % 2
+            ))
+
+            image.save(image_path)
+            image.close()
+
+        audio_path.write_bytes(narration.getvalue())
+
+        previous_video = st.session_state.pop(
+            "final_video", None
+        )
 
         if previous_video:
+
             previous_path = Path(previous_video)
-            if previous_path.parent.parent.resolve() == Path("outputs/web").resolve():
+
+            if (
+                previous_path.parent.parent.resolve()
+                == Path("outputs/web").resolve()
+            ):
                 shutil.rmtree(
                     previous_path.parent,
                     ignore_errors=True
@@ -322,167 +400,159 @@ if st.session_state.pop("generation_requested", False):
 
         gc.collect()
 
-        with st.status(
-            "Generating annotated video...",
-            expanded=True
-        ) as status:
+        job = BackgroundJob(input_dir, output_dir)
 
-            try:
+        thread = threading.Thread(
+            target=job.run,
+            args=(run_pipeline_worker, generation_lock),
+            kwargs={
+                "image_path": image_path,
+                "audio_path": audio_path,
+                "output_dir": output_dir,
+                "fps": fps
+            },
+            daemon=True
+        )
 
-                st.write("Preparing uploaded files...")
+        st.session_state["background_job"] = job
 
-                image = Image.open(question).convert("RGB")
-
-                width, height = image.size
-
-                image = image.crop((
-                    0, 0,
-                    width - width % 2,
-                    height - height % 2
-                ))
-
-                image.save(image_path)
-
-                audio_path.write_bytes(
-                    narration.getvalue()
-                )
-
-                st.write("Running AI annotation pipeline...")
-
-                stages = [
-                    "Audio Preparation",
-                    "Audio Transcription",
-                    "Question Extraction",
-                    "AI Annotation Planning",
-                    "Annotation Review",
-                    "Adaptive Layout Validation",
-                    "Annotation Optimization",
-                    "Animation Rendering",
-                    "Final Video Generation"
-                ]
-
-                progress_bar = st.progress(
-                    0,
-                    text="Initializing pipeline..."
-                )
-
-                stage_display = st.empty()
-
-                def update_progress(number, title):
-
-                    completed = min(number - 1, 9)
-                    percentage = int(completed / 9 * 100)
-
-                    if number == 10:
-                        message = "All stages completed!"
-                    else:
-                        message = (
-                            f"Stage {number}/9: {title}"
-                        )
-
-                    progress_bar.progress(
-                        percentage,
-                        text=f"{percentage}% | {message}"
-                    )
-
-                    rows = []
-
-                    for index, stage in enumerate(stages, 1):
-
-                        if index < number:
-                            state = "Completed"
-                            symbol = "✅"
-
-                        elif index == number:
-                            state = "Processing..."
-                            symbol = "🔄"
-
-                        else:
-                            state = "Waiting"
-                            symbol = "⏳"
-
-                        rows.append(
-                            f"{symbol} **{stage}** — {state}"
-                        )
-
-                    stage_display.markdown(
-                        "\n\n".join(rows)
-                    )
-
-                if not generation_lock.acquire(blocking=False):
-                    raise RuntimeError(
-                        "Server is processing another video. "
-                        "Please try again shortly."
-                    )
-
-                try:
-                    run_pipeline_worker(
-                        image_path=image_path,
-                        audio_path=audio_path,
-                        output_dir=output_dir,
-                        fps=fps,
-                        progress_callback=update_progress
-                    )
-                finally:
-                    generation_lock.release()
-
-                final_video = output_dir / "final_video.mp4"
-
-                if not final_video.exists():
-                    raise FileNotFoundError(
-                        "Final video was not generated."
-                    )
-
-                st.session_state["final_video"] = str(
-                    final_video
-                )
-
-                st.session_state["processing_time"] = (
-                    time.time() - start_time
-                )
-
-                status.update(
-                    label="Video generated successfully!",
-                    state="complete",
-                    expanded=False
-                )
-
-            except Exception as error:
-
-                status.update(
-                    label="Video generation failed",
-                    state="error"
-                )
-
-                st.session_state["generation_error"] = str(error)
-
-            finally:
-
-                shutil.rmtree(input_dir, ignore_errors=True)
-
-                if st.session_state.get("final_video") == str(
-                    output_dir / "final_video.mp4"
-                ):
-                    for item in output_dir.iterdir():
-                        if item.name != "final_video.mp4":
-                            if item.is_file():
-                                item.unlink(missing_ok=True)
-                            elif item.is_dir():
-                                shutil.rmtree(item, ignore_errors=True)
-                else:
-                    shutil.rmtree(output_dir, ignore_errors=True)
-
-                gc.collect()
-
-                print("Temporary files cleaned.", flush=True)
+        thread.start()
+        lock_acquired = False
 
     except Exception as error:
+
+        if lock_acquired:
+            generation_lock.release()
+
+        if input_dir is not None:
+            shutil.rmtree(input_dir, ignore_errors=True)
+
+        if output_dir is not None:
+            shutil.rmtree(output_dir, ignore_errors=True)
+
+        st.session_state["background_job"] = None
+        st.session_state["is_generating"] = False
         st.session_state["generation_error"] = str(error)
 
-    finally:
+        st.rerun()
+
+
+@st.fragment(run_every=1.0)
+def monitor_generation():
+
+    job = st.session_state.get("background_job")
+
+    if job is None:
+        return
+
+    snapshot = job.snapshot()
+    state = snapshot["state"]
+
+    if state == "completed":
+
+        st.session_state["final_video"] = str(
+            job.output_dir / "final_video.mp4"
+        )
+
+        st.session_state["processing_time"] = (
+            snapshot["processing_time"]
+        )
+
+        st.session_state["background_job"] = None
         st.session_state["is_generating"] = False
 
-    st.rerun()
+        gc.collect()
+        st.rerun()
+
+    elif state == "cancelled":
+
+        st.session_state["background_job"] = None
+        st.session_state["is_generating"] = False
+        st.session_state["generation_cancelled"] = True
+
+        gc.collect()
+        st.rerun()
+
+    elif state == "failed":
+
+        st.session_state["generation_error"] = (
+            snapshot["error"] or "Video generation failed."
+        )
+
+        st.session_state["background_job"] = None
+        st.session_state["is_generating"] = False
+
+        st.rerun()
+
+    stages = [
+        "Audio Preparation",
+        "Audio Transcription",
+        "Question Extraction",
+        "AI Annotation Planning",
+        "Annotation Review",
+        "Adaptive Layout Validation",
+        "Annotation Optimization",
+        "Animation Rendering",
+        "Final Video Generation"
+    ]
+
+    number = snapshot["number"]
+    title = snapshot["title"]
+
+    percentage = int(
+        min(number - 1, 9) / 9 * 100
+    )
+
+    with st.container(border=True):
+
+        st.subheader("Generating annotated video...")
+
+        message = (
+            "Finalizing video..."
+            if number == 10
+            else f"Stage {number}/9: {title}"
+        )
+
+        st.progress(
+            percentage,
+            text=f"{percentage}% | {message}"
+        )
+
+        rows = []
+
+        for index, stage in enumerate(stages, 1):
+
+            if index < number:
+                symbol, status = "✅", "Completed"
+
+            elif index == number:
+                symbol, status = "🔄", "Processing..."
+
+            else:
+                symbol, status = "⏳", "Waiting"
+
+            rows.append(
+                f"{symbol} **{stage}** — {status}"
+            )
+
+        st.markdown("\n\n".join(rows))
+
+        if snapshot["cancel_requested"]:
+            st.warning("Stopping generation...")
+
+        if st.button(
+            "⏹ Stop Generation",
+            type="primary",
+            width="stretch",
+            key="stop_generation_button",
+            disabled=snapshot["cancel_requested"]
+        ):
+            job.cancel()
+            st.rerun()
+
+
+if st.session_state.get("background_job") is not None:
+    monitor_generation()
 
 
 if "generation_error" in st.session_state:
