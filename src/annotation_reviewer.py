@@ -1,3 +1,4 @@
+from src.gemini_retry import generate_with_retry
 import os
 import json
 import copy
@@ -463,7 +464,8 @@ Return JSON only.
         return reviewed_plan
 
     def request_review(self, prompt, image_bytes, action):
-        response = self.client.models.generate_content(
+        response = generate_with_retry(
+            self.client,
             model=self.model,
             contents=[prompt, types.Part.from_bytes(
                 data=image_bytes, mime_type="image/png")],

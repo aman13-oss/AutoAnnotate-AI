@@ -1,10 +1,21 @@
 import streamlit as st
 import time
 import uuid
+import threading
+import shutil
+import gc
 from pathlib import Path
 from PIL import Image
 
 from src.pipeline import AutoAnnotationPipeline
+
+
+@st.cache_resource
+def get_generation_lock():
+    return threading.Lock()
+
+
+generation_lock = get_generation_lock()
 
 
 st.set_page_config(
@@ -55,7 +66,7 @@ with left:
         st.image(
             question,
             caption="Question Preview",
-            use_container_width=True
+            width="stretch"
         )
 
 with right:
@@ -75,7 +86,7 @@ st.divider()
 generate = st.button(
     "🚀 Generate Annotation Video",
     type="primary",
-    use_container_width=True,
+    width="stretch",
     disabled=not (question and narration)
 )
 
@@ -97,7 +108,17 @@ if generate:
 
     start_time = time.time()
 
-    st.session_state.pop("final_video", None)
+    previous_video = st.session_state.pop("final_video", None)
+
+    if previous_video:
+        previous_path = Path(previous_video)
+        if previous_path.parent.parent.resolve() == Path("outputs/web").resolve():
+            shutil.rmtree(
+                previous_path.parent,
+                ignore_errors=True
+            )
+
+    gc.collect()
 
     with st.status(
         "Generating annotated video...",
@@ -192,10 +213,19 @@ if generate:
                 progress_callback=update_progress
             )
 
-            pipeline.run(
-                image_path=str(image_path),
-                audio_path=str(audio_path)
-            )
+            if not generation_lock.acquire(blocking=False):
+                raise RuntimeError(
+                    "Server is processing another video. "
+                    "Please try again shortly."
+                )
+
+            try:
+                pipeline.run(
+                    image_path=str(image_path),
+                    audio_path=str(audio_path)
+                )
+            finally:
+                generation_lock.release()
 
             final_video = output_dir / "final_video.mp4"
 
@@ -226,6 +256,26 @@ if generate:
             )
 
             st.error(str(error))
+
+        finally:
+
+            shutil.rmtree(input_dir, ignore_errors=True)
+
+            if st.session_state.get("final_video") == str(
+                output_dir / "final_video.mp4"
+            ):
+                for item in output_dir.iterdir():
+                    if item.name != "final_video.mp4":
+                        if item.is_file():
+                            item.unlink(missing_ok=True)
+                        elif item.is_dir():
+                            shutil.rmtree(item, ignore_errors=True)
+            else:
+                shutil.rmtree(output_dir, ignore_errors=True)
+
+            gc.collect()
+
+            print("Temporary files cleaned.", flush=True)
 
 
 if "final_video" in st.session_state:
@@ -261,7 +311,7 @@ if "final_video" in st.session_state:
             data=final_video.read_bytes(),
             file_name="annotated_video.mp4",
             mime="video/mp4",
-            use_container_width=True
+            width="stretch"
         )
 
 st.divider()

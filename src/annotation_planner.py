@@ -1,3 +1,4 @@
+from src.gemini_retry import generate_with_retry
 
 import os
 import json
@@ -476,7 +477,8 @@ Return JSON only.
 
         print(f"OCR regions: {len(indexed_ocr)}")
 
-        response = self.client.models.generate_content(
+        response = generate_with_retry(
+            self.client,
 
             model=self.model,
 

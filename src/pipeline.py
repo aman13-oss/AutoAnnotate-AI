@@ -1,13 +1,12 @@
 import wave
-import gc
+import sys
+import json
 import subprocess
 import shutil
 import time
 
 from pathlib import Path
 
-from src.audio_processor import AudioProcessor
-from src.image_processor import ImageProcessor
 from src.annotation_planner import AnnotationPlanner
 from src.annotation_reviewer import AnnotationReviewer
 from src.plan_validator import PlanValidator
@@ -39,6 +38,33 @@ class AutoAnnotationPipeline:
         print("\n" + "=" * 60)
         print(f"STAGE {number}/9: {title}")
         print("=" * 60)
+
+    def run_worker(self, stage, input_path, output_path):
+
+        command = [
+            sys.executable,
+            "-u",
+            "-m",
+            "src.model_worker",
+            stage,
+            str(input_path),
+            str(output_path)
+        ]
+
+        print(f"Starting {stage} worker...", flush=True)
+
+        result = subprocess.run(
+            command,
+            cwd=str(Path(__file__).resolve().parents[1])
+        )
+
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"{stage} worker failed. "
+                f"Exit code: {result.returncode}"
+            )
+
+        print(f"{stage} worker exited.", flush=True)
 
     def prepare_audio(self, audio_path):
 
@@ -129,51 +155,27 @@ class AutoAnnotationPipeline:
 
         self.show_stage(2, "Audio Transcription")
 
-        audio_processor = AudioProcessor()
-
-        transcript = audio_processor.transcribe(
-            processed_audio
-        )
-
-        if not transcript:
-            raise ValueError("No speech detected in audio.")
-
-        audio_processor.save_transcript(
-            transcript,
+        self.run_worker(
+            "audio",
+            processed_audio,
             transcript_path
         )
 
-        del audio_processor
-        gc.collect()
-        print("Whisper model released.", flush=True)
+        with open(transcript_path, encoding="utf-8") as file:
+            transcript = json.load(file)
 
         # STAGE 3: Question understanding
 
         self.show_stage(3, "Question Extraction")
 
-        image_processor = ImageProcessor()
-
-        ocr_results = image_processor.extract_text(
-            image_path
-        )
-
-        image_processor.save_results(
-            ocr_results,
+        self.run_worker(
+            "ocr",
+            image_path,
             ocr_path
         )
 
-        image_processor.visualize(
-            image_path,
-            ocr_results,
-            str(
-                self.output_dir
-                / "ocr_visualization.png"
-            )
-        )
-
-        del image_processor
-        gc.collect()
-        print("EasyOCR model released.", flush=True)
+        with open(ocr_path, encoding="utf-8") as file:
+            ocr_results = json.load(file)
 
         # STAGE 4: AI annotation planning
 
