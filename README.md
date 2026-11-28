@@ -77,7 +77,7 @@ with the teacher's narration.
 
 ```mermaid
 flowchart TD
-    A[Question Image] --> C[EasyOCR]
+    A[Question Image] --> C[Tesseract OCR]
     B[Teacher Narration] --> D[Faster Whisper]
     C --> E[Gemini AI Planning]
     D --> E
@@ -139,13 +139,12 @@ Other formats depend on FFmpeg decoding compatibility.
 <div align="center">
 
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
-![PyTorch](https://img.shields.io/badge/PyTorch-EE4C2C?logo=pytorch&logoColor=white)
 ![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
 ![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?logo=opencv&logoColor=white)
 ![FFmpeg](https://img.shields.io/badge/FFmpeg-007808?logo=ffmpeg&logoColor=white)
 ![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?logo=streamlit&logoColor=white)
 ![Whisper](https://img.shields.io/badge/Faster_Whisper-ASR-blue)
-![EasyOCR](https://img.shields.io/badge/EasyOCR-OCR-orange)
+![Tesseract](https://img.shields.io/badge/Tesseract-OCR-orange)
 ![Gemini](https://img.shields.io/badge/Gemini-Multimodal_AI-4285F4)
 ![Matplotlib](https://img.shields.io/badge/Matplotlib-Math_Rendering-yellow)
 
@@ -174,15 +173,20 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### Install FFmpeg
+### Install System Dependencies
 
 ```bash
 # macOS
-brew install ffmpeg
+brew install ffmpeg tesseract
 
 # Ubuntu
-sudo apt install ffmpeg
+sudo apt update
+sudo apt install ffmpeg tesseract-ocr tesseract-ocr-eng
 ```
+
+Tesseract is automatically detected from the system PATH.
+
+For custom installations, set `TESSERACT_CMD` to the executable path.
 
 ### Configure API key
 
@@ -227,7 +231,7 @@ AutoAnnotate-AI/
 ├── assets/screenshots/
 ├── src/
 │   ├── audio_processor.py
-│   ├── image_processor.py
+│   ├── tesseract_processor.py
 │   ├── annotation_planner.py
 │   ├── annotation_reviewer.py
 │   ├── plan_validator.py
@@ -237,10 +241,13 @@ AutoAnnotate-AI/
 │   ├── video_generator.py
 │   ├── gemini_retry.py
 │   ├── model_worker.py
+│   ├── pipeline_worker.py
+│   ├── background_job.py
 │   └── pipeline.py
 ├── app.py
 ├── main.py
 ├── requirements.txt
+├── packages.txt
 └── README.md
 ```
 

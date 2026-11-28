@@ -8,12 +8,6 @@ import time
 
 from pathlib import Path
 
-from src.annotation_planner import AnnotationPlanner
-from src.annotation_reviewer import AnnotationReviewer
-from src.plan_validator import PlanValidator
-from src.annotation_optimizer import AnnotationOptimizer
-from src.advanced_animation_engine import AdvancedAnimationEngine
-from src.video_generator import VideoGenerator
 
 
 class AutoAnnotationPipeline:
@@ -200,6 +194,8 @@ class AutoAnnotationPipeline:
 
         self.show_stage(4, "AI Annotation Planning")
 
+        from src.annotation_planner import AnnotationPlanner
+
         planner = AnnotationPlanner()
 
         plan = planner.generate_plan(
@@ -216,6 +212,8 @@ class AutoAnnotationPipeline:
         # STAGE 5: Annotation review
 
         self.show_stage(5, "Annotation Review")
+
+        from src.annotation_reviewer import AnnotationReviewer
 
         reviewer = AnnotationReviewer()
 
@@ -235,6 +233,8 @@ class AutoAnnotationPipeline:
 
         self.show_stage(6, "Adaptive Layout Validation")
 
+        from src.plan_validator import PlanValidator
+
         validator = PlanValidator()
 
         validated_plan = validator.validate_plan(
@@ -251,6 +251,8 @@ class AutoAnnotationPipeline:
         # STAGE 7: Annotation optimization
 
         self.show_stage(7, "Annotation Optimization")
+
+        from src.annotation_optimizer import AnnotationOptimizer
 
         optimizer = AnnotationOptimizer()
 
@@ -272,6 +274,8 @@ class AutoAnnotationPipeline:
 
         self.show_stage(8, "Animation Rendering")
 
+        from src.advanced_animation_engine import AdvancedAnimationEngine
+
         engine = AdvancedAnimationEngine(
             image_path=image_path,
             fps=self.fps
@@ -286,6 +290,8 @@ class AutoAnnotationPipeline:
         # STAGE 9: Audio and video merging
 
         self.show_stage(9, "Final Video Generation")
+
+        from src.video_generator import VideoGenerator
 
         generator = VideoGenerator()
 
