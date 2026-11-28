@@ -217,10 +217,18 @@ class AdvancedAnimationEngine:
             annotation.get("color", "red")
         )
 
-        axes = (
-            radius,
-            max(1, int(radius * 0.55))
-        )
+        custom_axes = annotation.get("axes")
+
+        if custom_axes:
+            axes = (
+                max(1, int(custom_axes[0])),
+                max(1, int(custom_axes[1]))
+            )
+        else:
+            axes = (
+                radius,
+                max(1, int(radius * 0.55))
+            )
 
         cv2.ellipse(
             frame,

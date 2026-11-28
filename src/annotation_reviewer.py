@@ -170,7 +170,17 @@ MULTI-LINE UNDERLINE RULES:
 
 - Ignore logos and watermarks.
 
-- Do not duplicate existing underlines.
+- Audit every given coordinate pair separately.
+If a spoken coordinate pair is missing an underline,
+add an annotation with target_type "coordinate"
+and target_scope "partial".
+
+Underline only the exact coordinate pair,
+not the surrounding question sentence.
+
+Synchronize it with the teacher's spoken reference.
+
+Do not duplicate existing underlines.
 
 - Only annotate information relevant to
   the teacher's explanation.
@@ -496,7 +506,9 @@ Return JSON only.
 Return ONLY missing underline annotations.
 
 Underline exclusively:
-- Given numerical values
+- Given numerical values with or without units
+- Coordinate pairs and ordered pairs
+- Numerical coordinates of mathematical points
 - Given mathematical equations
 - Numerical initial conditions
 - Given numerical constants
@@ -538,7 +550,8 @@ return an empty missing_annotations list.
             "given_value",
             "initial_condition",
             "constant",
-            "numerical_constraint"
+            "numerical_constraint",
+            "coordinate"
         }
 
         if target_type not in allowed_types or not target:

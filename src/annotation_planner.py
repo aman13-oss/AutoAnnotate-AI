@@ -142,7 +142,9 @@ SECTION 2: SELECTIVE SEMANTIC UNDERLINING
 
 8. Eligible targets are:
 
-   - Given numerical values with units
+   - Given numerical values with or without units
+   - Coordinate pairs and ordered pairs
+   - Numerical coordinates of mathematical points
    - Given mathematical equations
    - Numerical initial conditions
    - Given numerical constants
@@ -166,6 +168,7 @@ SECTION 2: SELECTIVE SEMANTIC UNDERLINING
     - initial_condition
     - constant
     - numerical_constraint
+    - coordinate
 
 11. Underline only the exact numerical value
     or mathematical expression.
@@ -218,6 +221,24 @@ SECTION 2: SELECTIVE SEMANTIC UNDERLINING
     numerical information, generate no underlines.
 
 24. Never generate unnecessary annotations.
+
+25. Coordinate pairs are eligible numerical targets,
+    even when they do not contain units or equations.
+
+26. Treat each coordinate pair as a separate target.
+    Examples: (1, 2), (4, 6), (-3, 5).
+
+27. For coordinate pairs:
+    - Use target_type "coordinate".
+    - Use target_scope "partial".
+    - Include the relevant OCR IDs.
+    - Underline only the coordinate pair.
+    - Synchronize with its spoken reference.
+    - Never underline the surrounding sentence.
+
+28. If coordinate OCR is unreliable, use accurate
+    visual coordinates and empty target_ocr_ids.
+
 
 
 SECTION 3: GRANULAR SOLUTION WRITING

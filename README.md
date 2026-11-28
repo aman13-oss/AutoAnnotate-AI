@@ -36,9 +36,12 @@ with the teacher's narration.
 | Feature | Capability |
 |---|---|
 | 🎙️ Speech Recognition | Word-level timestamped transcription |
+| 🎵 Extended Audio Support | Accepts 20 audio file extensions with FFmpeg conversion |
 | 👁️ Computer Vision | Question and coordinate extraction |
 | 🧠 AI Reasoning | Annotation planning and dual-pass review |
 | ✍️ Smart Annotations | Equations, underlines, highlights and circles |
+| 📍 Coordinate Underlining | Semantic recognition of numerical coordinate pairs |
+| 🎯 Adaptive Answer Circles | OCR-based ellipse sizing to reduce overlap with nearby options |
 | 📐 Adaptive Layout | Font sizing, column switching and page overflow |
 | 🎬 Video Generation | Progressive rendering with synchronized audio |
 | 🛡️ Reliability | API fallback, retries and isolated model workers |
@@ -94,6 +97,7 @@ flowchart TD
 | Environment | Video Duration | Processing Time | Output Size |
 |:---|:---:|:---:|:---:|
 | 💻 Local | 1m 39s | 63.63s | 3.08 MB |
+| 💻 Local — Latest Physics Test | 1m 39s | 71.50s | 3.02 MB |
 | 🔥 Local Stress Test | 5m | 176.22s | 9.48 MB |
 | ☁️ Streamlit Cloud | 1m 39s | 113.75s | 2.98 MB |
 
@@ -103,6 +107,32 @@ All listed runs successfully generated video outputs at the 30 FPS setting.
 
 *The five-minute stress test used repeated narration.
 Performance may vary depending on hardware, input and API availability.*
+
+## 🧪 Multi-Question Testing
+
+The system has been tested with different subjects,
+teacher narrations and audio formats.
+
+| Test Case | Physics | Mathematics |
+|---|---|---|
+| Topic | Displacement and Velocity | Coordinate Geometry |
+| Teacher Narration | Male | Female |
+| Audio Format | WAV | MPEG |
+| Smart Underlining | Initial conditions and equations | Coordinate pairs |
+| Correct Answer | Option B — 4 seconds | Option C — 5 units |
+| Video Generation | ✅ Successful | ✅ Successful |
+| Adaptive Answer Circle | ✅ Working | ✅ Working |
+
+### Supported Audio Formats
+
+`WAV` `MP3` `MPEG` `MPGA` `M4A`
+`AAC` `OGG` `OGA` `FLAC` `WMA`
+`OPUS` `AIFF` `AIF` `AMR` `WEBM`
+`M4B` `AC3` `MKA` `AU` `MP2`
+
+Audio inputs are automatically converted using FFmpeg.
+WAV and MPEG have been tested end-to-end.
+Other formats depend on FFmpeg decoding compatibility.
 
 ## 🛠️ Built With
 

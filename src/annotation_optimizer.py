@@ -686,7 +686,8 @@ class AnnotationOptimizer:
             "given_value",
             "initial_condition",
             "constant",
-            "numerical_constraint"
+            "numerical_constraint",
+            "coordinate"
         }
 
         if not target or target_type not in allowed_types:

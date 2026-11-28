@@ -134,7 +134,13 @@ with right:
 
     narration = st.file_uploader(
         "Choose an audio file",
-        type=["wav", "mp3", "m4a", "aac"],
+        type=[
+            "wav", "mp3", "mpeg", "mpga",
+            "m4a", "aac", "ogg", "oga",
+            "flac", "wma", "opus", "aiff",
+            "aif", "amr", "webm", "m4b",
+            "ac3", "mka", "au", "mp2"
+        ],
         key=f"narration_{st.session_state['upload_version']}"
     )
 

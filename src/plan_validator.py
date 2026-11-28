@@ -682,6 +682,48 @@ class PlanValidator:
 
                     annotation["radius"] = radius
 
+                    option_width = x2 - x1
+                    option_height = y2 - y1
+
+                    radius_x = math.ceil(option_width * 0.60) + 4
+                    radius_y = math.ceil(option_height * 0.65) + 3
+
+                    # Limit vertical size using nearby answer options.
+                    for label, option in options.items():
+
+                        if label == correct_option:
+                            continue
+
+                        ox1, oy1, ox2, oy2 = option["bbox"]
+
+                        if ox2 < x1 or ox1 > x2:
+                            continue
+
+                        if oy2 <= y1:
+                            radius_y = min(
+                                radius_y,
+                                center_y - oy2 - 4
+                            )
+
+                        elif oy1 >= y2:
+                            radius_y = min(
+                                radius_y,
+                                oy1 - center_y - 4
+                            )
+
+                    annotation["axes"] = [
+                        max(1, min(
+                            radius_x,
+                            center_x,
+                            width - 1 - center_x
+                        )),
+                        max(1, min(
+                            radius_y,
+                            center_y,
+                            height - 1 - center_y
+                        ))
+                    ]
+
                 annotation["center"] = (
                     self.clamp_point(
                         annotation["center"],
