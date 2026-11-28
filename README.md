@@ -237,7 +237,6 @@ Developed by **Aman Kumar**
 
 [![GitHub](https://img.shields.io/badge/GitHub-aman13--oss-181717?style=for-the-badge&logo=github)](https://github.com/aman13-oss)
 
-*Physics Wallah Internship Screening Assignment*
 
 ⭐ Star this repository if you find the project useful.
 
