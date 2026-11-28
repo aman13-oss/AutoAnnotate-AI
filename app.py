@@ -7,7 +7,114 @@ import gc
 from pathlib import Path
 from PIL import Image
 
-from src.pipeline import AutoAnnotationPipeline
+import os
+import sys
+import json
+import subprocess
+import signal
+from collections import deque
+
+
+
+def run_pipeline_worker(
+    image_path,
+    audio_path,
+    output_dir,
+    fps,
+    progress_callback
+):
+
+    command = [
+        sys.executable,
+        "-u",
+        "-m",
+        "src.pipeline_worker",
+        "--image", str(Path(image_path).resolve()),
+        "--audio", str(Path(audio_path).resolve()),
+        "--output", str(Path(output_dir).resolve()),
+        "--fps", str(fps)
+    ]
+
+    env = os.environ.copy()
+
+    for key in [
+        "OMP_NUM_THREADS",
+        "MKL_NUM_THREADS",
+        "OPENBLAS_NUM_THREADS",
+        "NUMEXPR_NUM_THREADS"
+    ]:
+        env[key] = "2"
+
+    recent_logs = deque(maxlen=20)
+
+    print("Starting independent pipeline worker...", flush=True)
+
+    with subprocess.Popen(
+        command,
+        cwd=str(Path(__file__).resolve().parent),
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        bufsize=1,
+        start_new_session=True
+    ) as process:
+
+        try:
+
+            for line in process.stdout:
+
+                line = line.rstrip()
+
+                if line.startswith("PIPELINE_PROGRESS:"):
+
+                    event = json.loads(
+                        line.split(":", 1)[1]
+                    )
+
+                    progress_callback(
+                        event["number"],
+                        event["title"]
+                    )
+
+                else:
+
+                    recent_logs.append(line)
+                    print(line, flush=True)
+
+            return_code = process.wait()
+
+            print(
+                f"Pipeline worker exit code: {return_code}",
+                flush=True
+            )
+
+            if return_code != 0:
+
+                raise RuntimeError(
+                    f"Pipeline worker failed "
+                    f"(exit code {return_code}). "
+                    "Check application logs for details."
+                )
+
+        finally:
+
+            if process.poll() is None:
+
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                    process.wait(timeout=5)
+
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+
+                except ProcessLookupError:
+                    process.wait()
+
+    print("Independent pipeline worker exited.", flush=True)
 
 
 @st.cache_resource
@@ -302,12 +409,6 @@ if st.session_state.pop("generation_requested", False):
                         "\n\n".join(rows)
                     )
 
-                pipeline = AutoAnnotationPipeline(
-                    output_dir=str(output_dir),
-                    fps=fps,
-                    progress_callback=update_progress
-                )
-
                 if not generation_lock.acquire(blocking=False):
                     raise RuntimeError(
                         "Server is processing another video. "
@@ -315,9 +416,12 @@ if st.session_state.pop("generation_requested", False):
                     )
 
                 try:
-                    pipeline.run(
-                        image_path=str(image_path),
-                        audio_path=str(audio_path)
+                    run_pipeline_worker(
+                        image_path=image_path,
+                        audio_path=audio_path,
+                        output_dir=output_dir,
+                        fps=fps,
+                        progress_callback=update_progress
                     )
                 finally:
                     generation_lock.release()
