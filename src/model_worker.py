@@ -32,9 +32,11 @@ def main():
 
     elif stage == "ocr":
 
-        from src.image_processor import ImageProcessor
+        from src.tesseract_processor import TesseractProcessor
 
-        processor = ImageProcessor()
+        print("OCR backend: tesseract", flush=True)
+
+        processor = TesseractProcessor()
 
         results = processor.extract_text(input_path)
 

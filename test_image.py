@@ -1,8 +1,8 @@
 
-from src.image_processor import ImageProcessor
+from src.tesseract_processor import TesseractProcessor
 
 
-processor = ImageProcessor()
+processor = TesseractProcessor()
 
 results = processor.extract_text(
     "inputs/question.png"

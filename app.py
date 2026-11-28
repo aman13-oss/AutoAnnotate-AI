@@ -217,7 +217,7 @@ fps = st.sidebar.selectbox(
 st.sidebar.markdown("### Powered By")
 st.sidebar.markdown("""
 - Faster Whisper
-- EasyOCR
+- Tesseract OCR
 - Google Gemini
 - OpenCV
 - Matplotlib

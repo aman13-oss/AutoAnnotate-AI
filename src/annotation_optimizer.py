@@ -444,6 +444,48 @@ class AnnotationOptimizer:
                     ocr_results
                 )
 
+        # Recover equations contained in a single OCR region
+        # when mathematical OCR recognition is inaccurate.
+
+        if bbox is None and target_type == "equation":
+
+            target_match = re.match(
+                r"^\s*\$?\s*([A-Za-z])\s*=",
+                target
+            )
+
+            if target_match and len(target_ids) == 1:
+
+                ocr_id = target_ids[0]
+
+                if (
+                    isinstance(ocr_id, int)
+                    and 0 <= ocr_id < len(ocr_results)
+                ):
+
+                    region = ocr_results[ocr_id]
+                    region_text = region["text"].strip()
+
+                    region_match = re.match(
+                        r"^\s*([A-Za-z])\s*=",
+                        region_text
+                    )
+
+                    if (
+                        region_match
+                        and target_match.group(1)
+                        == region_match.group(1)
+                    ):
+
+                        bbox = self.get_bbox(region)
+
+                        print(
+                            "Recovered single-region equation:",
+                            target
+                        )
+
+                        print("Original OCR:", region_text)
+
         # Never underline a full sentence when
         # a numerical target cannot be localized.
 
