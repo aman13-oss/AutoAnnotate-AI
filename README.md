@@ -43,6 +43,7 @@ with the teacher's narration.
 | 🎬 Video Generation | Progressive rendering with synchronized audio |
 | 🛡️ Reliability | API fallback, retries and isolated model workers |
 | 🌐 Web Interface | Live progress, video preview and download |
+| 🔄 Session Management | Complete, reset and start a fresh session |
 
 ## 🖼️ Application Preview
 

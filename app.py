@@ -24,6 +24,39 @@ st.set_page_config(
     layout="wide"
 )
 
+if "session_completed" not in st.session_state:
+    st.session_state["session_completed"] = False
+
+if "upload_version" not in st.session_state:
+    st.session_state["upload_version"] = 0
+
+
+def finish_session():
+    previous_video = st.session_state.pop("final_video", None)
+
+    if previous_video:
+        previous_path = Path(previous_video)
+
+        if (
+            previous_path.parent.parent.resolve()
+            == Path("outputs/web").resolve()
+        ):
+            shutil.rmtree(
+                previous_path.parent,
+                ignore_errors=True
+            )
+
+    st.session_state.pop("processing_time", None)
+    st.session_state["session_completed"] = True
+    st.session_state["upload_version"] += 1
+
+    gc.collect()
+
+
+def start_new_session():
+    st.session_state["session_completed"] = False
+
+
 st.title("🧠 AutoAnnotate AI")
 
 st.markdown(
@@ -51,6 +84,31 @@ st.sidebar.markdown("""
 - FFmpeg
 """)
 
+if st.session_state["session_completed"]:
+
+    st.success("Session completed successfully!")
+
+    st.info(
+        "You can start a new session to generate "
+        "another annotated video."
+    )
+
+    st.button(
+        "🔄 Start New Session",
+        type="primary",
+        width="stretch",
+        on_click=start_new_session
+    )
+
+    st.divider()
+
+    st.caption(
+        "AutoAnnotate AI | Automated Educational Annotation System"
+    )
+
+    st.stop()
+
+
 left, right = st.columns(2)
 
 with left:
@@ -59,7 +117,8 @@ with left:
 
     question = st.file_uploader(
         "Choose a question image",
-        type=["png", "jpg", "jpeg"]
+        type=["png", "jpg", "jpeg"],
+        key=f"question_{st.session_state['upload_version']}"
     )
 
     if question:
@@ -75,7 +134,8 @@ with right:
 
     narration = st.file_uploader(
         "Choose an audio file",
-        type=["wav", "mp3", "m4a", "aac"]
+        type=["wav", "mp3", "m4a", "aac"],
+        key=f"narration_{st.session_state['upload_version']}"
     )
 
     if narration:
@@ -312,6 +372,16 @@ if "final_video" in st.session_state:
             file_name="annotated_video.mp4",
             mime="video/mp4",
             width="stretch"
+        )
+
+        st.caption(
+            "Download your video before completing the session."
+        )
+
+        st.button(
+            "✅ Done",
+            width="stretch",
+            on_click=finish_session
         )
 
 st.divider()
