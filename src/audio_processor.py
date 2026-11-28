@@ -12,7 +12,9 @@ class AudioProcessor:
         self.model = WhisperModel(
             "small",
             device="cpu",
-            compute_type="int8"
+            compute_type="int8",
+            cpu_threads=2,
+            num_workers=1
         )
 
     def transcribe(self, audio_path):

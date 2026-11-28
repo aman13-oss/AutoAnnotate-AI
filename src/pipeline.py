@@ -1,4 +1,5 @@
 import wave
+import os
 import sys
 import json
 import subprocess
@@ -24,7 +25,7 @@ class AutoAnnotationPipeline:
         progress_callback=None
     ):
 
-        self.output_dir = Path(output_dir)
+        self.output_dir = Path(output_dir).resolve()
         self.output_dir.mkdir(parents=True, exist_ok=True)
 
         self.fps = fps
@@ -53,10 +54,28 @@ class AutoAnnotationPipeline:
 
         print(f"Starting {stage} worker...", flush=True)
 
-        result = subprocess.run(
-            command,
-            cwd=str(Path(__file__).resolve().parents[1])
-        )
+        env = os.environ.copy()
+        for key in [
+            "OMP_NUM_THREADS",
+            "MKL_NUM_THREADS",
+            "OPENBLAS_NUM_THREADS",
+            "NUMEXPR_NUM_THREADS"
+        ]:
+            env[key] = "2"
+
+        try:
+            result = subprocess.run(
+                command,
+                cwd=str(Path(__file__).resolve().parents[1]),
+                env=env,
+                timeout=900
+            )
+        except subprocess.TimeoutExpired as error:
+            raise RuntimeError(
+                f"{stage} worker timed out."
+            ) from error
+
+        print(f"Worker exit code: {result.returncode}", flush=True)
 
         if result.returncode != 0:
             raise RuntimeError(

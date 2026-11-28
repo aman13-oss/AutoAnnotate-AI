@@ -1,4 +1,5 @@
 
+import torch
 import easyocr
 import cv2
 import json
@@ -8,6 +9,8 @@ class ImageProcessor:
 
     def __init__(self):
 
+        torch.set_num_threads(2)
+        cv2.setNumThreads(2)
         self.reader = easyocr.Reader(
             ["en"],
             gpu=False
@@ -15,7 +18,12 @@ class ImageProcessor:
 
     def extract_text(self, image_path):
 
-        results = self.reader.readtext(image_path)
+        results = self.reader.readtext(
+            image_path,
+            batch_size=1,
+            workers=0,
+            canvas_size=2560
+        )
 
         extracted_data = []
 

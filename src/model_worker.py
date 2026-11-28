@@ -1,4 +1,11 @@
 import sys
+import os
+import resource
+
+os.environ["OMP_NUM_THREADS"] = "2"
+os.environ["MKL_NUM_THREADS"] = "2"
+os.environ["OPENBLAS_NUM_THREADS"] = "2"
+os.environ["NUMEXPR_NUM_THREADS"] = "2"
 from pathlib import Path
 
 
@@ -48,6 +55,9 @@ def main():
     else:
         raise ValueError(f"Unknown stage: {stage}")
 
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    divisor = 1024 * 1024 if sys.platform == "darwin" else 1024
+    print(f"Worker peak RAM: {peak / divisor:.2f} MB", flush=True)
     print(f"{stage} worker completed.", flush=True)
 
 
