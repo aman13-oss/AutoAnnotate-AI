@@ -643,9 +643,22 @@ class PlanValidator:
 
             elif action == "circle":
 
+                center = annotation["center"]
+
+                near_option = any(
+                    box["bbox"][0] - 80 <= center[0]
+                    <= box["bbox"][2] + 80
+                    and box["bbox"][1] - 80 <= center[1]
+                    <= box["bbox"][3] + 80
+                    for box in options.values()
+                )
+
                 if (
                     correct_option in options
-                    and start >= audio_duration * 0.9
+                    and (
+                        near_option
+                        or start >= audio_duration * 0.9
+                    )
                 ):
 
                     x1, y1, x2, y2 = (
