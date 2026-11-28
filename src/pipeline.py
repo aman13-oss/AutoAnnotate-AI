@@ -1,4 +1,5 @@
 import wave
+import gc
 import subprocess
 import shutil
 import time
@@ -142,6 +143,10 @@ class AutoAnnotationPipeline:
             transcript_path
         )
 
+        del audio_processor
+        gc.collect()
+        print("Whisper model released.", flush=True)
+
         # STAGE 3: Question understanding
 
         self.show_stage(3, "Question Extraction")
@@ -165,6 +170,10 @@ class AutoAnnotationPipeline:
                 / "ocr_visualization.png"
             )
         )
+
+        del image_processor
+        gc.collect()
+        print("EasyOCR model released.", flush=True)
 
         # STAGE 4: AI annotation planning
 
