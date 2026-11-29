@@ -44,34 +44,20 @@ with the teacher's narration.
 | 🎯 Adaptive Answer Circles | OCR-based ellipse sizing to reduce overlap with nearby options |
 | 📐 Adaptive Layout | Font sizing, column switching and page overflow |
 | 🎬 Video Generation | Progressive rendering with synchronized audio |
-| 🛡️ Reliability | API fallback, retries and isolated model workers |
+| 🛡️ Reliability | API fallback, retries and independent pipeline workers |
+| ⚡ Memory Optimization | Lightweight Tesseract OCR without PyTorch dependencies |
+| 🛑 Generation Control | Cancel active processing and restart safely |
+| 🧹 Resource Management | Isolated subprocesses and temporary file cleanup |
 | 🌐 Web Interface | Live progress, video preview and download |
 | 🔄 Session Management | Complete, reset and start a fresh session |
 
-## 🖼️ Application Preview
+## 🎬 Project Demonstration
 
-<table>
-<tr>
-<td align="center" width="50%">
-<b>01 — Homepage</b><br>
-<img src="assets/screenshots/01-homepage.png" width="100%">
-</td>
-<td align="center" width="50%">
-<b>02 — Upload & Preview</b><br>
-<img src="assets/screenshots/02-input-upload.png" width="100%">
-</td>
-</tr>
-<tr>
-<td align="center" width="50%">
-<b>03 — AI Processing</b><br>
-<img src="assets/screenshots/03-processing.png" width="100%">
-</td>
-<td align="center" width="50%">
-<b>04 — Generated Video</b><br>
-<img src="assets/screenshots/04-generated-video.png" width="100%">
-</td>
-</tr>
-</table>
+Watch AutoAnnotate AI transform a static question image and teacher narration into a synchronized educational video.
+
+https://github.com/user-attachments/assets/43b223a4-abda-460b-970b-c9efff0c5142
+
+---
 
 ## ⚙️ How It Works
 
@@ -94,19 +80,69 @@ flowchart TD
 
 <div align="center">
 
-| Environment | Video Duration | Processing Time | Output Size |
-|:---|:---:|:---:|:---:|
-| 💻 Local | 1m 39s | 63.63s | 3.08 MB |
-| 💻 Local — Latest Physics Test | 1m 39s | 71.50s | 3.02 MB |
-| 🔥 Local Stress Test | 5m | 176.22s | 9.48 MB |
-| ☁️ Streamlit Cloud | 1m 39s | 113.75s | 2.98 MB |
+| Environment | Test Case | Video Duration | Processing Time |
+|:---|:---|:---:|:---:|
+| 💻 Local | Physics | 1m 39s | 76.75s |
+| 💻 Local | Mathematics | 1m 10s | 55.66s |
+| ☁️ Streamlit Cloud | Physics | 1m 39s | 127.75s |
+| ☁️ Streamlit Cloud | Mathematics | 1m 10s | 137.23s |
+| 🔥 Earlier Local Stress Test | Repeated Narration | 5m | 176.22s |
 
 </div>
 
-All listed runs successfully generated video outputs at the 30 FPS setting.
+All listed runs successfully generated video outputs at 30 FPS.
 
-*The five-minute stress test used repeated narration.
-Performance may vary depending on hardware, input and API availability.*
+Processing times represent pipeline execution.
+The five-minute stress test was conducted before the latest optimization.
+
+Performance may vary depending on hardware, input complexity,
+network conditions and API availability.
+
+## ⚡ Memory Optimization
+
+The OCR backend was migrated from EasyOCR to Tesseract
+to reduce memory consumption and eliminate PyTorch dependencies.
+
+### Local OCR Worker Memory Comparison
+
+| Metric | Before Optimization | After Optimization |
+|---|---:|---:|
+| OCR Backend | EasyOCR | Tesseract |
+| Physics Worker Peak RAM | 4466.05 MiB | 62.98 MiB |
+| Mathematics Worker Peak RAM | 4530.58 MiB | 66.02 MiB |
+| PyTorch Dependency | Required | Not Required |
+| TorchVision Dependency | Required | Not Required |
+
+**Approximately 98.6% reduction in measured Python OCR worker peak memory.**
+
+These measurements exclude the external Tesseract subprocess
+and do not represent total application memory consumption.
+
+### Reliability Improvements
+
+- Independent background pipeline execution.
+- Sequential and isolated speech recognition and OCR workers.
+- Cancellable video generation.
+- Session restart without restarting the application.
+- Automatic temporary file cleanup.
+- Gemini API retries and model fallback.
+- Lightweight dependency configuration.
+
+### Validation Results
+
+| Test | Status |
+|---|---|
+| Clean environment installation | ✅ Passed |
+| Dependency compatibility | ✅ Passed |
+| Generation without PyTorch and EasyOCR | ✅ Passed |
+| Local consecutive video generation | ✅ Passed |
+| Cloud consecutive video generation | ✅ Passed |
+| Cloud Stop Generation | ✅ Passed |
+| Cloud Restart | ✅ Passed |
+| Generation after cancellation | ✅ Passed |
+
+Cloud validation covers the tested physics and mathematics inputs.
+Long-running workloads and concurrent user scalability require further testing.
 
 ## 🧪 Multi-Question Testing
 
@@ -228,7 +264,6 @@ Provide your own question image and narration at the specified paths.
 
 ```text
 AutoAnnotate-AI/
-├── assets/screenshots/
 ├── src/
 │   ├── audio_processor.py
 │   ├── tesseract_processor.py
