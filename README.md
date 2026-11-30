@@ -59,6 +59,43 @@ https://github.com/user-attachments/assets/43b223a4-abda-460b-970b-c9efff0c5142
 
 ---
 
+## 📈 Automatic Graph Generation (Experimental)
+
+An experimental extension of AutoAnnotate AI that automatically
+generates mathematical graphs based on the question and teacher narration.
+
+### Key Features
+
+- AI-powered graph requirement detection.
+- Conditional graph generation only when required.
+- Voice-synchronized progressive graph animation.
+- Automatic axes, scales, labels and coordinate plotting.
+- Adaptive graph placement to minimize annotation overlap.
+- Graph specification validation and AI-based verification.
+
+### Supported Graph Types
+
+| Graph Type | Tested Example | Status |
+|---|---|---|
+| Linear Graph | y = 2x + 1 | Passed |
+| Quadratic Graph | y = x² - 4 | Passed |
+| Coordinate Plotting | (1, 2) and (4, 6) | Passed |
+| Standard Questions Without Graphs | Physics and Mathematics | Passed |
+
+### 🎬 Graph Generation Demo
+
+https://github.com/user-attachments/assets/1dc3d5e2-45c0-48bb-bf32-a2d2dff321d5
+
+### Development Status
+
+- Implemented and tested locally.
+- Existing annotation functionality preserved in regression tests.
+- Currently supports linear, quadratic and coordinate graphs.
+- Developed separately from the stable application.
+- Not yet integrated into the public source code or live deployment.
+
+---
+
 ## ⚙️ How It Works
 
 ```mermaid
